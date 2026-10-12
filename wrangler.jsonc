@@ -5,6 +5,10 @@
 {
   "name": "cardclops",
   "compatibility_date": "2026-09-01",
+  // Served only at cardclops.com: Cloudflare's own workers.dev address and preview addresses would be
+  // copies of the site that search engines count as duplicates.
+  "workers_dev": false,
+  "preview_urls": false,
   "assets": {
     "directory": "./dist-static"
   }
