@@ -83,3 +83,47 @@ class AlertTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FailedWriteTests(unittest.TestCase):
+    """A write that times out (an import holds the database) must not leave the server's shared
+    connection inside its transaction. It did once: the private server then showed a three-day-old
+    collection, and every write failed with "database is locked" until it was restarted."""
+
+    def setUp(self):
+        import tempfile
+        import threading
+        from pathlib import Path
+        from gallery.api import Api
+        from gallery.server import Gallery
+        self.folder = tempfile.TemporaryDirectory()
+        path = Path(self.folder.name) / "cardclops.sqlite"
+        self.shared = db.connect(path, cache_path=None)
+        self.shared.execute("PRAGMA busy_timeout = 200")
+        self.importer = sqlite3.connect(path)
+        alerts = Alerts(self.shared)
+        gallery = SimpleNamespace(connection=self.shared, lock=threading.Lock(),
+                                  alert_request=lambda method, parts, params, body: alerts.mark_seen(None))
+        gallery.abandon_failed_write = lambda: Gallery.abandon_failed_write(gallery)
+        self.api = Api(gallery)
+
+    def tearDown(self):
+        self.importer.close()
+        self.shared.close()
+        self.folder.cleanup()
+
+    def write_meta(self, value):
+        self.importer.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('probe', ?)", (value,))
+        self.importer.commit()
+
+    def test_a_write_that_times_out_leaves_the_connection_reading_fresh_data(self):
+        self.write_meta("before the import")
+        self.importer.execute("BEGIN IMMEDIATE")              # an import is writing
+        self.assertEqual(self.api.handle("POST", "/api/alerts/seen", body={"all": True}).status, 500)
+        self.importer.rollback()
+        self.assertFalse(self.shared.in_transaction)
+        # The page reads, the next refresh writes, and both the page's reads and its writes keep up.
+        self.shared.execute("SELECT COUNT(*) FROM alerts").fetchone()
+        self.write_meta("after the next refresh")
+        self.assertEqual(self.shared.execute("SELECT value FROM meta WHERE key = 'probe'").fetchone()[0], "after the next refresh")
+        self.assertEqual(self.api.handle("POST", "/api/alerts/seen", body={"all": True}).status, 200)

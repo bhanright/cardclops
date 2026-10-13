@@ -62,6 +62,9 @@ class Api:
             return self._write(method, path, body)
         except Exception as error:          # a bad request must not take the server down
             traceback.print_exc()
+            abandon = getattr(self.gallery, "abandon_failed_write", None)
+            if abandon:
+                abandon()
             return _error(f"{type(error).__name__}: {error}", HTTPStatus.INTERNAL_SERVER_ERROR)
 
     # ---- reading --------------------------------------------------------------------------------

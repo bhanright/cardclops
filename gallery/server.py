@@ -92,6 +92,16 @@ class Gallery:
             self.setbook = setbook
             self.data_version = version
 
+    def abandon_failed_write(self):
+        """Roll back whatever a failed request left open on the shared connection. A write that gives
+        up (waiting out an import's lock, say) stays inside its transaction: the connection then keeps
+        reading the database as it was at that moment, and every later write fails as "database is
+        locked", because others have written since. The private server ran that way for three days
+        (2026-10-10 to 10-13), showing an old collection."""
+        with self.lock:
+            if self.connection.in_transaction:
+                self.connection.rollback()
+
     def watch_for_new_data(self, interval_seconds=60):
         """Reload when `import`, `refresh` or `history` has run since we loaded (the daily task, say)."""
         def loop():
