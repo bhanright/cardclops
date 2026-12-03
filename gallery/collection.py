@@ -8,6 +8,8 @@ import json
 from collections import defaultdict
 from dataclasses import dataclass, field
 
+from .sets import IMAGE_URI_KEYS
+
 COLOR_ORDER = "WUBRG"
 
 
@@ -163,8 +165,8 @@ UNUSED_FIELDS = frozenset("""
     preview printed_name printed_text printed_type_line prints_search_uri related_uris rulings_uri
     scryfall_set_uri security_stamp set_id set_search_uri set_uri story_spotlight tcgplayer_etched_id
     tcgplayer_id uri variation_of""".split())
-# The image sizes the image server hands out; Scryfall lists about a dozen.
-IMAGE_SIZES_USED = ("small", "normal", "large", "png", "art_crop", "border_crop")
+# The image_uris kept: the old names and the WebP ones that replaced them in 2026 (gallery/sets.py).
+IMAGE_SIZES_USED = IMAGE_URI_KEYS
 
 
 def slim(card):
