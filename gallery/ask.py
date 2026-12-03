@@ -31,6 +31,7 @@ Syntax (Scryfall's, plus collection extensions):
 - mv / cmc numeric (mv<3); m: mana symbols ({G}{G}); pow, tou, loy numeric; r: rarity (r>=rare)
 - f:/legal: format legal (pauper, commander, modern, standard, pioneer, legacy, vintage, redux, ...); banned:, restricted:
 - k: keyword ability; otag: Scryfall Tagger function tag (include descendants, e.g. otag:removal)
+- does: what a card does, as the deck page counts it: ramp, card-draw, removal (not sweepers), board-wipes, counterspells, tutors, protection, recursion
 - is: foil, nonfoil, etched, dfc, commander, reserved, gamechanger, permanent, spell, vanilla, ...
 - s:/set: set code; year / date; a: artist; usd, eur, tix numeric price per copy
 - collection fields: qty (copies held), cond (near_mint, played...), lang, added (date added), paid (purchase price), gain (usd minus paid)

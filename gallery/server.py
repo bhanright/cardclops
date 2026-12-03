@@ -19,7 +19,7 @@ from collections import Counter, defaultdict
 from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
-from . import ask, backups, query, redux, scryfall
+from . import ask, backups, deckstats, query, redux, scryfall
 from .collection import COLOR_ORDER, Collection
 from .db import get_meta
 from .deckcheck import DeckChecker
@@ -215,7 +215,7 @@ class Gallery:
         except query.QueryError as error:
             return {"query": {"text": text, "description": "", "warnings": []}, "error": str(error),
                     "totals": {"rows": 0, "copies": 0, "unique_cards": 0, "printings": 0, "value_usd": 0, "results": 0},
-                    "legality": {}, "breakdown": {}, "results": [], "offset": 0, "limit": 0}
+                    "legality": {}, "breakdown": {}, "functions": {}, "results": [], "offset": 0, "limit": 0}
         matched = [entry for entry in self.collection.entries if compiled.matches(entry)]
 
         unique = getattr(compiled, "unique", None) or params.get("unique", "prints")
@@ -248,6 +248,8 @@ class Gallery:
             "totals": {**_totals(matched), "results": len(rows)},
             "legality": _legality(matched),
             "breakdown": _breakdown(matched),
+            # The page reads its summaries from the first page only; later pages skip this one.
+            "functions": _functions(matched, self.collection.tag_index) if offset == 0 else None,
             "results": results,
             "offset": offset, "limit": limit, "sort": sort, "dir": direction, "unique": unique,
         }
@@ -929,6 +931,24 @@ def _totals(entries):
         "printings": len({e.scryfall_id for e in entries}),
         "value_usd": round(sum(e.value_usd for e in entries), 2),
     }
+
+
+def _functions(entries, tag_index):
+    """The deck page's "What the cards do" rows over these entries: {row: {"cards", "copies"}}, where a
+    card is counted once however many printings and copies of it there are."""
+    rows = deckstats.function_tags(tag_index)
+    tagged = frozenset().union(*rows.values())
+    cards = {key: set() for key in rows}
+    copies = dict.fromkeys(rows, 0)
+    for entry in entries:
+        if entry.tags.isdisjoint(tagged):
+            continue
+        land = deckstats.is_land(entry.card)
+        for key in rows:
+            if deckstats.card_does(key, entry.tags, land, rows):
+                cards[key].add(entry.oracle_id)
+                copies[key] += entry.quantity
+    return {key: {"cards": len(cards[key]), "copies": copies[key]} for key in rows}
 
 
 def _legality(entries):

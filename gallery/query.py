@@ -12,7 +12,8 @@ the comparison makes sense.
 Each entry is one printing in one finish, so print-level keywords (set,
 rarity, prices, is:foil, year) test the printing the collection holds, where
 Scryfall tests every printing of the card.  A few keywords are ours rather
-than Scryfall's: qty, cond, added, paid and gain read the holding itself.
+than Scryfall's: qty, cond, added, paid and gain read the holding itself, and
+does: picks a row of the deck page's "What the cards do" (does:removal).
 
 Display keywords (order:, direction:, unique:, prefer:, display:) are not
 filters; they come back on the Query for the caller to apply.
@@ -24,6 +25,8 @@ import unicodedata
 import weakref
 from collections import Counter
 from datetime import date
+
+from . import deckstats
 
 __all__ = ["QueryError", "Query", "compile_query", "prepare"]
 
@@ -1027,6 +1030,31 @@ def _tag_term(token, ctx):
     return _Not(node) if token.op == "!=" else node
 
 
+# does:<row>, ours: the deck page's "What the cards do" rows (gallery/deckstats.py card_does), which
+# also lets a row of the Gallery's panel find exactly the cards it counts.
+DOES_LABELS = {"ramp": "ramp", "card_draw": "card draw", "removal": "removal", "board_wipes": "a board wipe",
+               "counterspells": "a counterspell", "tutors": "a tutor", "protection": "protection",
+               "recursion": "recursion"}
+DOES_ALIASES = {"draw": "card_draw", "carddraw": "card_draw", "wipes": "board_wipes", "wipe": "board_wipes",
+                "boardwipe": "board_wipes", "sweeper": "board_wipes", "sweepers": "board_wipes",
+                "counterspell": "counterspells", "counter": "counterspells", "counters": "counterspells",
+                "tutor": "tutors"}
+
+
+def _does_term(token, ctx):
+    _need_op(token, {":", "=", "!="})
+    key = _fold(token.value).strip().replace(" ", "_").replace("-", "_")
+    key = DOES_ALIASES.get(key.replace("_", ""), key)
+    if key not in deckstats.FUNCTION_KEYS:
+        raise QueryError(f"“{token.value}” isn't one of does:"
+                         + ", does:".join(k.replace("_", "-") for k in deckstats.FUNCTION_KEYS), token.pos)
+    rows = deckstats.function_tags(ctx.tag_index)
+    label = DOES_LABELS[key]
+    node = _Pred(lambda entry: deckstats.card_does(key, entry.tags, deckstats.is_land(entry.card), rows),
+                 f"it is {label}", f"it isn't {label}")
+    return _Not(node) if token.op == "!=" else node
+
+
 def _condition_term(token):
     value = token.value.lower().replace(" ", "_").replace("-", "_")
     value = CONDITION_ALIASES.get(value.replace("_", ""), value)
@@ -1479,6 +1507,7 @@ _register(("banned",), lambda t, c: _legality_term(t, ("banned",), "is banned in
 _register(("restricted",), lambda t, c: _legality_term(t, ("restricted",), "is restricted in"))
 _register(("k", "kw", "keyword"), lambda t, c: _keyword_term(t))
 _register(("otag", "oracletag", "function", "oracle_tag"), _tag_term)
+_register(("does",), _does_term)
 _register(("is", "not", "has"), _is_term)
 _register(("qty", "quantity"), lambda t, c: _numeric_term(t, "the quantity held", lambda e: e.quantity))
 _register(("cond", "condition"), lambda t, c: _condition_term(t))

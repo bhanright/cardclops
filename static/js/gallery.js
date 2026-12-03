@@ -5,6 +5,7 @@ import { handMark } from './addcards.js';
 import { api } from './api.js';
 import { cardTile, rarityGem, unobserve, attachHoverPreview, hideHoverPreview } from './cards.js';
 import { breakdownPanels } from './breakdown.js';
+import { FUNCTION_LABELS } from './deckstats.js';
 import { showQueryInfo, renderChips } from './search.js';
 import { openCard } from './detail.js';
 
@@ -377,10 +378,31 @@ function renderStrip(response, state) {
       h('div.bd-grid', breakdownPanels(response.breakdown, { onPick: (kind, key) => {
         if (kind === 'color') addToken(`c:${key.toLowerCase()}`);
         if (kind === 'type') addToken(`t:${key.toLowerCase()}`);
-      } })));
+      } }), functionsPanel(response.functions, q)));
     details.addEventListener('toggle', () => sessionStorageSet('bd-open', details.open ? '1' : '0'));
     strip.append(details);
   }
+}
+
+// The deck page's "What the cards do" rows, counted over these cards (each card once, however many
+// copies). A row adds does:<row> to the search, or takes it off again.
+function functionsPanel(functions, q) {
+  const keys = Object.keys(FUNCTION_LABELS).filter(k => functions?.[k]);
+  if (!keys.length) return null;
+  return h('div.bd.bd-functions', h('h4', 'What the cards do'),
+    h('p.panel-sub', 'From Scryfall Tagger tags, as on the deck page. Click a row to see those cards.'),
+    h('div.fn-list', keys.map(key => {
+      const { cards = 0, copies = 0 } = functions[key];
+      const label = FUNCTION_LABELS[key];
+      const token = `does:${key.replace(/_/g, '-')}`;
+      const pattern = flags => new RegExp(`(^|\\s)does[:=]${key.replace(/_/g, '[-_]')}(?=\\s|$)`, flags);
+      const on = pattern('i').test(q);
+      if (!cards && !on) return h('div.fn-row.none', h('span.fn-label', label), h('span.fn-count', '0'));
+      return h('button.fn-row.fn-pick', { type: 'button', class: on ? 'on' : null, 'aria-pressed': String(on),
+        title: `${int(cards)} cards (${int(copies)} copies). Click to ${on ? 'remove' : 'add'} ${token}.`,
+        onclick: () => toggleToken(token, pattern('ig')) },
+      h('span.fn-label', label), h('span.fn-count', int(cards)));
+    })));
 }
 
 function bigNumber(label, value, color) {

@@ -57,6 +57,10 @@ scryfall_updated_at, price_history: {first_day, last_day, days, sources: [{sourc
     "types": {"Creature": 5, "Instant": 7, …},
     "rarity": {"common": 8, …}
   },
+  "functions": {"ramp": {"cards": 3, "copies": 5}, "card_draw": {…}, "removal": {…}, "board_wipes": {…},
+                "counterspells": {…}, "tutors": {…}, "protection": {…}, "recursion": {…}},
+                                                  // the deck page's "What the cards do" rows; a card counts
+                                                  // once; does:<row> finds them; null after the first page
   "results": [CardSummary], "offset": 0, "limit": 120
 }
 ```
