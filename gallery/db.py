@@ -291,7 +291,7 @@ CREATE TABLE IF NOT EXISTS {schema}.set_cards (
     layout           TEXT,
     finishes         TEXT,                -- JSON list: nonfoil, foil, etched
     prices           TEXT,                -- JSON {usd, usd_foil, usd_etched, eur, eur_foil}, only those known
-    image_front      TEXT,                -- Scryfall's "normal" image URL; other sizes swap the size segment
+    image_front      TEXT,                -- one of Scryfall's image URLs for the face; gallery/sets.py image_url gives each size
     image_back       TEXT,                -- (in the card pack: no URLs, image_back 'y' for a back face)
     variation        INTEGER,             -- 1 for promos and variants outside the main numbering
     released_at      TEXT,

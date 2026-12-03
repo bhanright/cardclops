@@ -10,6 +10,7 @@ from datetime import date, timedelta
 
 from . import scryfall
 from .db import merge_price_points, set_meta
+from .sets import face_image
 
 FINISHES = ("normal", "foil", "etched")
 # Scryfall price keys for each finish. USD comes from TCGplayer, EUR from
@@ -320,7 +321,7 @@ def _set_card_row(card, oracle_id):
             card.get("mana_cost") or (faces[0].get("mana_cost") if faces else None),
             "".join(c for c in "WUBRG" if c in colors), card.get("layout"), json.dumps(card.get("finishes", [])),
             json.dumps({k: prices[k] for k in SET_CARD_PRICES if prices.get(k) is not None}, separators=(",", ":")),
-            front.get("normal"), back.get("normal"), int(variation), card.get("released_at"),
+            face_image(front), face_image(back), int(variation), card.get("released_at"),
             int(bool(card.get("booster"))))
 
 

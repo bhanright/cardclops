@@ -32,11 +32,17 @@ function fresh(request, url) {
     : fetch(request, { cache: 'no-cache' });
 }
 
+// The page's size names and the WebP version Scryfall serves for each: after 2027-01-01 its other
+// JPEGs are gone and PNGs can't be hotlinked (gallery/sets.py WEBP_VERSIONS has the same table).
+const WEBP_VERSIONS = { small: 'thumb', normal: 'grid', large: 'display', png: 'display', art_crop: 'art', border_crop: 'crop' };
+
 function image(url) {
   const [, , id, face, size] = url.pathname.split('/');
-  if (!/^[0-9a-f-]{36}$/.test(id || '')) return new Response('', { status: 404 });
-  const extension = size === 'png' ? 'png' : 'jpg';
-  return Response.redirect(`https://cards.scryfall.io/${size}/${face}/${id[0]}/${id[1]}/${id}.${extension}`, 302);
+  const version = Object.hasOwn(WEBP_VERSIONS, size) ? WEBP_VERSIONS[size] : null;
+  if (!/^[0-9a-f-]{36}$/.test(id || '') || !version || (face !== 'front' && face !== 'back')) {
+    return new Response('', { status: 404 });
+  }
+  return Response.redirect(`https://cards.scryfall.io/${version}/${face}/${id[0]}/${id[1]}/${id}.webp`, 302);
 }
 
 async function engineClient(event) {

@@ -166,12 +166,11 @@ class Alerts:
             return []
         printings = []
         for card in data.get("data", []):
-            front = card.get("image_uris") or ((card.get("card_faces") or [{}])[0].get("image_uris")) or {}
             printings.append({"scryfall_id": card["id"], "set_code": card.get("set"), "set_name": card.get("set_name"),
                               "collector_number": card.get("collector_number"), "released_at": card.get("released_at"),
                               "finishes": card.get("finishes", []),
                               "prices": {k: card.get("prices", {}).get(k) for k in ("usd", "usd_foil", "usd_etched")},
-                              "image": front.get("normal")})
+                              "image": f"/img/{card['id']}/front/normal"})
         return printings
 
     # ---- alerts ----

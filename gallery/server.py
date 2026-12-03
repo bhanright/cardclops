@@ -32,7 +32,7 @@ from .rules import RuleBook
 from .decks import DeckBook, file_lines, parse_decklist
 from .setup import Jobs
 from .runtime import IN_BROWSER
-from .sets import SetBook, image_url
+from .sets import SetBook, face_image, image_url
 from .radar import Radar
 from .alerts import Alerts
 from .page_policy import content_security_policy
@@ -41,6 +41,8 @@ from .pricebook import SOURCE_LABELS, PriceBook
 from .similar import SimilarityIndex
 
 IMAGE_SIZES = {"small", "normal", "large", "art_crop", "png", "border_crop"}
+IMAGE_TYPES = {".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg"}
+SCRYFALL_ID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 FORMATS = ["standard", "pioneer", "modern", "legacy", "vintage", "pauper", "commander", "oathbreaker",
            "brawl", "standardbrawl", "historic", "timeless", "alchemy", "explorer", "penny", "duel",
            "oldschool", "premodern", "predh", "paupercommander", "gladiator", "future", "redux"]
@@ -864,6 +866,8 @@ class Gallery:
 
     def image_path(self, scryfall_id, face, size):
         """Local path for a card image, downloading it on first request."""
+        if not SCRYFALL_ID.fullmatch(scryfall_id or ""):   # it names a file in the image cache
+            return None
         entries = self.collection.by_scryfall_id.get(scryfall_id)
         card = entries[0].card if entries else self.deckbook.card_data(scryfall_id)
         if card is None:                    # a new printing on the reprint radar
@@ -875,9 +879,8 @@ class Gallery:
             with self.lock:
                 front, back = self.setbook.image_for(scryfall_id, "front"), self.setbook.image_for(scryfall_id, "back")
             if front:
-                sizes = lambda url: {name: image_url(url, name) for name in IMAGE_SIZES}
-                card = ({"card_faces": [{"image_uris": sizes(front)}, {"image_uris": sizes(back)}]} if back
-                        else {"image_uris": sizes(front)})
+                card = ({"card_faces": [{"image_uris": {"normal": front}}, {"image_uris": {"normal": back}}]} if back
+                        else {"image_uris": {"normal": front}})
         if card is None or size not in IMAGE_SIZES or face not in ("front", "back"):
             return None
         if "image_uris" in card:
@@ -886,13 +889,18 @@ class Gallery:
             faces = card.get("card_faces") or []
             index = 0 if face == "front" else 1
             uris = faces[index].get("image_uris") if len(faces) > index else None
-        if not uris or size not in uris:
+        url = image_url(face_image(uris), size)     # only ever an https://cards.scryfall.io/ address
+        if url is None:
             return None
-        extension = "png" if size == "png" else "jpg"
-        path = IMAGE_CACHE_DIR / size / scryfall_id[0] / f"{scryfall_id}-{face}.{extension}"
+        folder = IMAGE_CACHE_DIR / size / scryfall_id[0]
+        for extension in ("jpg", "png"):            # downloaded before Scryfall's WebP images: still good
+            legacy = folder / f"{scryfall_id}-{face}.{extension}"
+            if legacy.exists():
+                return legacy
+        path = folder / f"{scryfall_id}-{face}.webp"
         if not path.exists():
             path.parent.mkdir(parents=True, exist_ok=True)
-            request = urllib.request.Request(uris[size], headers={"User-Agent": USER_AGENT})
+            request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
             with urllib.request.urlopen(request, timeout=30, context=ssl_context()) as response:
                 data = response.read()
             partial = path.with_suffix(f".{threading.get_ident()}.part")   # two tiles may ask at once
@@ -1169,7 +1177,7 @@ class Handler(SimpleHTTPRequestHandler):
             return
         data = path.read_bytes()
         self.send_response(HTTPStatus.OK)
-        self.send_header("Content-Type", "image/png" if path.suffix == ".png" else "image/jpeg")
+        self.send_header("Content-Type", IMAGE_TYPES.get(path.suffix, "image/jpeg"))
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "public, max-age=2592000, immutable")
         self.end_headers()

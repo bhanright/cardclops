@@ -9,7 +9,21 @@ import re
 from collections import defaultdict
 
 DIGITS = re.compile(r"\d+")
+# The sizes the page asks for in /img/<id>/<face>/<size> addresses: Scryfall's old version names.
 IMAGE_SIZES = ("small", "normal", "large", "png", "art_crop", "border_crop")
+# The WebP version Scryfall serves for each (scryfall.com/blog/new-webp-images-jpeg-deprecations-237,
+# 2026-10-14): after 2027-01-01 the small, large, border_crop and art_crop JPEGs are gone, the normal
+# JPEG is kept only as "jpeg", and a PNG can't be hotlinked, so png shows the largest WebP. web/sw.js
+# has the same table.
+WEBP_VERSIONS = {"small": "thumb", "normal": "grid", "large": "display", "png": "display",
+                 "art_crop": "art", "border_crop": "crop"}
+# Every image_uris key, old and new, from which the face's other versions can be worked out.
+IMAGE_URI_KEYS = ("normal", "jpeg", "grid", "display", "thumb", "large", "small", "png",
+                  "art_crop", "art", "border_crop", "crop")
+# One face's image URLs differ only in the version folder and the extension; any query
+# (Scryfall's timestamp, which changes when the image does) is kept.
+_VERSION_AND_EXTENSION = re.compile(
+    r"^(https://cards\.scryfall\.io/)[a-z_]+(/(?:front|back)/[0-9a-f]/[0-9a-f]/[0-9a-f-]{36}\.)(?:jpg|png|webp)")
 
 
 def _number(collector_number):
@@ -23,12 +37,19 @@ def collector_order(collector_number):
     return (number if number is not None else 10**9, collector_number or "")
 
 
-def image_url(normal_url, size):
-    """Scryfall's image URLs differ only in the size segment (and .png for png)."""
-    if not normal_url or size not in IMAGE_SIZES:
+def image_url(face_url, size):
+    """The WebP URL of `size` for the face that `face_url` (any of its Scryfall image URLs) shows,
+    or None when `face_url` isn't one."""
+    if not face_url or size not in IMAGE_SIZES:
         return None
-    url = normal_url.replace("/normal/", f"/{size}/")
-    return url.replace(".jpg", ".png") if size == "png" else url
+    url, found = _VERSION_AND_EXTENSION.subn(rf"\g<1>{WEBP_VERSIONS[size]}\g<2>webp", face_url, count=1)
+    return url if found else None
+
+
+def face_image(image_uris):
+    """One of a face's image URLs from its Scryfall image_uris (the keys changed in 2026), or None."""
+    image_uris = image_uris or {}
+    return next((image_uris[key] for key in IMAGE_URI_KEYS if image_uris.get(key)), None)
 
 
 class SetBook:
