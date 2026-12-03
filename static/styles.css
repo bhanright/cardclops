@@ -1032,6 +1032,14 @@ button.lh:hover, .lh.on { text-decoration: underline; text-decoration-thickness:
 .fn-count { font: 400 1.1rem var(--font-display); color: var(--yellow); }
 .fn-row.alert .fn-count { color: var(--orange); }
 .fn-names { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 4px 12px 8px 24px; font-size: .86rem; }
+/* The Gallery's rows (gallery.js functionsPanel): each one filters the search by does:<row>. */
+.bd-functions .panel-sub { font-size: .8rem; margin-bottom: 8px; }
+.bd-functions .fn-list { gap: 4px; }
+.bd-functions .fn-row.none { padding: 3px 10px; }
+button.fn-pick { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; padding: 3px 10px; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+button.fn-pick:hover .fn-label { color: var(--lime); text-decoration: underline; }
+button.fn-pick.on { border-color: var(--cyan); background: var(--panel-3); }
+button.fn-pick.on .fn-label::after { content: ' ✓'; color: var(--cyan); }
 .legal-verdict { font: 400 1.4rem var(--font-display); border: var(--line); border-radius: var(--blob-sm); padding: 6px 12px; color: #000; box-shadow: var(--shadow-sm); align-self: flex-start; }
 .legal-verdict.ok { background: var(--lime); }
 .legal-verdict.bad { background: var(--pink); }

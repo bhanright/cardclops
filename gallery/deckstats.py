@@ -400,6 +400,36 @@ def _is_nonland_tutor_tag(tag):
     return not any(word in tag for word in ("land", "fetchland", "panorama", "landscape"))
 
 
+# The "What the cards do" rows: the deck page's (stats["functions"]), the Gallery's counts over a search
+# (gallery/server.py) and does:<row> in a search (gallery/query.py), all decided by function_tags and
+# card_does so the three always agree.
+FUNCTION_KEYS = ("ramp", "card_draw", "removal", "board_wipes", "counterspells", "tutors", "protection", "recursion")
+
+
+def function_tags(tag_index):
+    """{row: the Tagger tags, descendants included, that put a card in that row}."""
+    return {
+        "ramp": _expand(tag_index, "ramp"),
+        "card_draw": _expand(tag_index, "draw") | _expand(tag_index, "card-advantage"),
+        "removal": _expand(tag_index, "removal"),
+        "board_wipes": _expand(tag_index, "sweeper"),
+        "counterspells": _expand(tag_index, "counterspell"),
+        "tutors": frozenset(tag for tag in _expand(tag_index, "tutor") if _is_nonland_tutor_tag(tag)),
+        "protection": _expand(tag_index, "protection"),
+        "recursion": _expand(tag_index, "recursion"),
+    }
+
+
+def card_does(key, tags, land, rows):
+    """Whether a card with Tagger `tags` belongs in row `key` of `rows` (from function_tags). Lands that
+    fetch or make mana are mana base, not ramp or tutors; sweepers are board wipes, not removal."""
+    if tags.isdisjoint(rows[key]):
+        return False
+    if key in ("ramp", "tutors") and land:
+        return False
+    return not (key == "removal" and not tags.isdisjoint(rows["board_wipes"]))
+
+
 def _share(values):
     total = sum(values.get(color, 0) for color in COLORS)
     return {color: round(values.get(color, 0) / total, 4) if total else 0.0 for color in COLORS}
@@ -561,33 +591,16 @@ def compute_deck_stats(cards, deck_format, tag_index, combo_book=None, owned=Non
     }
 
     # ---- Functions (Tagger tags with descendants)
-    sweeper_tags = _expand(tag_index, "sweeper")
-    tutor_tags = frozenset(tag for tag in _expand(tag_index, "tutor") if _is_nonland_tutor_tag(tag))
-    function_tags = {
-        "ramp": ramp_tags,
-        "card_draw": _expand(tag_index, "draw") | _expand(tag_index, "card-advantage"),
-        "removal": _expand(tag_index, "removal"),
-        "board_wipes": sweeper_tags,
-        "counterspells": _expand(tag_index, "counterspell"),
-        "tutors": tutor_tags,
-        "protection": _expand(tag_index, "protection"),
-        "recursion": _expand(tag_index, "recursion"),
-    }
-    functions = {key: set() for key in function_tags}
+    rows = function_tags(tag_index)
+    functions = {key: set() for key in rows}
     extra_turns, mass_land_denial, game_changers = set(), set(), set()
     extra_turn_tags = _expand(tag_index, "extra-turn")
     land_denial_tags = _expand(tag_index, "mass-land-denial")
     for line in playing:
         fact, tags = facts[id(line.card)], line.tags
-        for key, wanted in function_tags.items():
-            if not (tags & wanted):
-                continue
-            # Lands that fetch or make mana are mana base, not ramp or tutors; sweepers are board wipes.
-            if key in ("ramp", "tutors") and fact["land"]:
-                continue
-            if key == "removal" and tags & sweeper_tags:
-                continue
-            functions[key].add(fact["name"])
+        for key in rows:
+            if card_does(key, tags, fact["land"], rows):
+                functions[key].add(fact["name"])
         if tags & extra_turn_tags:
             extra_turns.add(fact["name"])
         if tags & land_denial_tags:

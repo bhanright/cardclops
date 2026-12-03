@@ -19,7 +19,7 @@ const EXAMPLES = [
 const SYNTAX = [
   ['c:rg', 'colors'], ['id<=esper', 'color identity'], ['t:goblin', 'type line'], ['o:"draw a card"', 'rules text'],
   ['o:/^flying/', 'regex'], ['mv>=5', 'mana value'], ['r:mythic', 'rarity'], ['s:neo', 'set'], ['f:modern', 'legal in format'],
-  ['otag:ramp', 'Tagger function tag'], ['usd<1', 'price (usd eur tix)'], ['is:foil', 'finish'], ['qty>=4', 'copies held'],
+  ['otag:ramp', 'Tagger function tag'], ['does:removal', 'what the cards do (deck page rows)'], ['usd<1', 'price (usd eur tix)'], ['is:foil', 'finish'], ['qty>=4', 'copies held'],
   ['cond:nm', 'condition'], ['lang:ja', 'language'], ['added>=2025-06', 'date added'], ['paid>2', 'purchase price'],
   ['gain<0', '$ gained per copy'], ['-t:land', 'negate with -'], ['a or b', 'either'], ['( … )', 'grouping'],
   ['order:usd', 'sort'], ['unique:cards', 'one per card'], ['deck:any', 'in an active deck'], ['deck:"name"', 'in a named deck'],

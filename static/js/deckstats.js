@@ -7,7 +7,7 @@ const TYPE_COLORS = {
   Creature: 'var(--lime)', Planeswalker: 'var(--orange)', Battle: 'var(--peach)', Instant: 'var(--cyan)',
   Sorcery: 'var(--pink)', Artifact: 'var(--mana-C)', Enchantment: 'var(--violet)', Land: 'var(--yellow)', Kindred: 'var(--mint)', Other: 'var(--faint)',
 };
-const FUNCTION_LABELS = {
+export const FUNCTION_LABELS = {
   ramp: 'Ramp', card_draw: 'Card draw', removal: 'Removal', board_wipes: 'Board wipes', counterspells: 'Counterspells',
   tutors: 'Tutors', protection: 'Protection', recursion: 'Recursion',
 };

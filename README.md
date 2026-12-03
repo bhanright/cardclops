@@ -91,7 +91,9 @@ It can copy the missing cards as a buying list.
 
 The search box takes Scryfall's syntax (https://scryfall.com/docs/syntax), run against your
 own cards, including Scryfall Tagger function tags (`otag:removal`) and a few collection fields
-of our own: `qty`, `cond`, `lang`, `added`, `paid`, `gain`. The Ask button turns an English
+of our own: `qty`, `cond`, `lang`, `added`, `paid`, `gain`. `does:` picks a row of the deck page's
+"What the cards do" (`does:removal`, `does:card-draw`, `does:board-wipes`...); the Gallery's breakdown
+counts the same rows for whatever the search shows, and a row's click adds its `does:`. The Ask button turns an English
 question into a query with the local `claude` command line tool; the gallery's own engine then
 runs the query, so every count comes from your data.
 
